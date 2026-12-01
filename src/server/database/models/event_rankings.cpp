@@ -5,6 +5,7 @@
 #include "players.hpp"
 #include "fob_events.hpp"
 #include "variables.hpp"
+#include "component/command.hpp"
 
 #include <utils/cryptography.hpp>
 #include <utils/string.hpp>
@@ -47,40 +48,6 @@ namespace database::event_rankings
 			return list;
 		}
 
-		bool is_periodic_event(const std::uint32_t event_id)
-		{
-			switch (event_id)
-			{
-				case most_ep_in_mission:
-				case cores_reached_defender:
-				case cores_reached_no_defender:
-				case damage_defender:
-				case materials_stolen:
-				case total_stealth:
-				case security_guards_neutralized:
-				case defense_deployments:
-				case defense_deployments_support:
-				case defense_deployments_support_received:
-				case defender_neutralized_intruder:
-				case successful_defenses:
-				case times_neutralized_by_intruder:
-				case fob_event_ranking:
-				case league_offsensive_boost:
-				case league_defensive_boost:
-				case league_grade_boost:
-				case league_security_boost:
-				case league_vehicles:
-				case league_fight_vehicles:
-				case league_walker_gears:
-				case league_emplacements:
-				case league_wins:
-				case league_pf_points_exchange:
-					return true;
-			}
-
-			return false;
-		}
-
 		std::uint32_t get_event_total(const std::uint32_t event_id)
 		{
 			switch (event_id)
@@ -114,6 +81,41 @@ namespace database::event_rankings
 			return event_invalid;
 		}
 	}
+
+	bool is_periodic_event(const std::uint32_t event_id)
+	{
+		switch (event_id)
+		{
+		case most_ep_in_mission:
+		case cores_reached_defender:
+		case cores_reached_no_defender:
+		case damage_defender:
+		case materials_stolen:
+		case total_stealth:
+		case security_guards_neutralized:
+		case defense_deployments:
+		case defense_deployments_support:
+		case defense_deployments_support_received:
+		case defender_neutralized_intruder:
+		case successful_defenses:
+		case times_neutralized_by_intruder:
+		case fob_event_ranking:
+		case league_offsensive_boost:
+		case league_defensive_boost:
+		case league_grade_boost:
+		case league_security_boost:
+		case league_vehicles:
+		case league_fight_vehicles:
+		case league_walker_gears:
+		case league_emplacements:
+		case league_wins:
+		case league_pf_points_exchange:
+			return true;
+		}
+
+		return false;
+	}
+
 	
 	std::optional<std::uint8_t> get_event_type_from_id(const std::uint8_t id, const std::string& type)
 	{
@@ -504,7 +506,7 @@ namespace database::event_rankings
 
 					if (results.empty())
 					{
-						grade;
+						return grade;
 					}
 
 					return static_cast<std::uint32_t>(results.front().league_grade);
@@ -655,17 +657,48 @@ namespace database::event_rankings
 
 	void update_entries(database_t& db)
 	{
-		static std::chrono::system_clock::time_point last_update{};
+
+		static std::chrono::system_clock::time_point last_ranking_update;
+		static std::chrono::system_clock::time_point last_ranking_query;
+
+		static std::size_t ranking_update_index = 0;
+		static std::vector<std::uint8_t> ranking_entries =
+		{
+			event_rankings::ep_earned,
+			event_rankings::most_ep_in_mission_total,
+			event_rankings::cores_reached_defender_total,
+			event_rankings::cores_reached_no_defender_total,
+			event_rankings::damage_defender_total,
+			event_rankings::materials_stolen_total,
+			event_rankings::total_stealth_total,
+			event_rankings::defense_deployments_total,
+			event_rankings::defense_deployments_support_total,
+			event_rankings::defense_deployments_support_received_total,
+			event_rankings::defender_neutralized_intruder_total,
+			event_rankings::successful_defenses_total,
+			event_rankings::times_neutralized_by_intruder_total,
+			event_rankings::nuclear_destruct_total,
+		};
 
 		const auto now = std::chrono::system_clock::now();
-		if (now - last_update < 1h)
+		if ((ranking_update_index != 0 || now - last_ranking_update > 1h) && (now - last_ranking_query > 1min))
 		{
-			return;
-		}
+			const auto event_id = ranking_entries[ranking_update_index];
 
-		update_rankings(db, ep_earned);
-		player_records::update_fob_ranking(db);
-		last_update = now;
+			event_rankings::update_rankings(db, event_id);
+			last_ranking_query = now;
+
+			if (event_id == ep_earned)
+			{
+				player_records::update_fob_ranking(db);
+			}
+
+			if (++ranking_update_index >= ranking_entries.size())
+			{
+				last_ranking_update = now;
+				ranking_update_index = 0;
+			}
+		}
 	}
 
 	void update_league(database_t& db)
@@ -799,6 +832,30 @@ namespace database::event_rankings
 			get_nameplate_info_list();
 
 			database.run_query("mgstpp.event_rankings.create");
+
+			command::add("create_ranking_entries", []
+			{
+				const auto players = database::players::get_player_list(0xFFFF);
+				console::print("creating ranking entries for %lli players...\n", players.size());
+
+				for (auto i = 0ull; i < players.size(); i++)
+				{
+					if (!players[i].is_real_player())
+					{
+						continue;
+					}
+
+					const auto player_data = database::player_data::find(players[i].get_id());
+					create_entries(players[i].get_id());
+
+					if (player_data.has_value())
+					{
+						set_event_value(players[i].get_id(), nuclear_destruct_total, player_data->get_nuke_destruct_count());
+					}
+				}
+
+				console::print("done\n");
+			});
 		}
 
 		void run_tasks(database_t& database) override

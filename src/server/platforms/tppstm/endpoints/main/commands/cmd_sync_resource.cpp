@@ -84,8 +84,8 @@ namespace emulator::tpp
 
 				const auto total = current_local_value + current_server_value;
 
-				const auto local_value = game::cap_resource_value(local_type, i, static_cast<std::uint32_t>(static_cast<float>(total) * ratio));
-				const auto server_value = total >= local_value
+				auto local_value = game::cap_resource_value(local_type, i, static_cast<std::uint32_t>(static_cast<float>(total) * ratio));
+				auto server_value = total >= local_value
 					? total - local_value
 					: 0u;
 

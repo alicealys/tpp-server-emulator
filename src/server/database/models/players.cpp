@@ -799,6 +799,26 @@ namespace database::players
 				return results.front().count.value();
 			});
 		}
+		
+		template <database_type_t Type>
+		std::vector<std::uint64_t> get_account_id_list(const std::uint32_t limit, const std::uint32_t offset)
+		{
+			std::vector<std::uint64_t> list;
+
+			database::access([&](database::database_t& db)
+			{
+				auto results = db.get_database<Type>()->operator()(
+					sqlpp::select(player::table.account_id)
+						.from(player::table).unconditionally().limit(limit).offset(offset));
+
+				for (auto& row : results)
+				{
+					list.emplace_back(row.account_id);
+				}
+			});
+
+			return list;
+		}
 
 		template <database_type_t Type>
 		void disable_all_security_challenges()
@@ -991,6 +1011,11 @@ namespace database::players
 	std::uint64_t get_online_player_count()
 	{
 		return get_online_player_count(database::vars.session_timeout);
+	}
+
+	std::vector<std::uint64_t> get_account_id_list(const std::uint32_t limit, const std::uint32_t offset)
+	{
+		RUN_IMPL(impl::get_account_id_list, limit, offset);
 	}
 
 	void disable_all_security_challenges()

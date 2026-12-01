@@ -140,7 +140,8 @@ create table if not exists `player_data`
 	primary key (`id`),
 	foreign key (`player_id`) references players(`id`),
 	unique (`player_id`),
-	index nuke_count_index (nuke_count desc)
+	index nuke_count_index (nuke_count desc),
+	index nuke_destruct_count_index (nuke_destruct_count desc)
 )
 -- query:mgstpp.items.create
 create table if not exists `items`

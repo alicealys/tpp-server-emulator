@@ -44,6 +44,7 @@ namespace config
 			{define_field("steam_public_key", field_type::string, auth::get_default_steam_public_key())},
 			{define_field("max_worker_threads", field_type::number_unsigned, 100)},
 			{define_field("max_database_connections", field_type::number_unsigned, 100)},
+			{define_field("steam_api_key", field_type::string, "")},
 		};
 
 		std::string get_config_file_path()

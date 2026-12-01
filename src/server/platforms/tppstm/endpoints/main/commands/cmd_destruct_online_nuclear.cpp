@@ -2,6 +2,7 @@
 
 #include "database/models/player_data.hpp"
 #include "database/models/variables.hpp"
+#include "database/models/event_rankings.hpp"
 
 #include "cmd_destruct_online_nuclear.hpp"
 
@@ -33,6 +34,7 @@ namespace emulator::tpp
 
 		database::player_data::set_resources(player->get_id(), resources);
 		database::player_data::inc_nuke_destruct_count(player->get_id(), destruct_count);
+		database::event_rankings::increment_event_value(player->get_id(), database::event_rankings::nuclear_destruct_total, 1u);
 
 		const auto total_nukes = database::player_data::get_nuke_count();
 		if (total_nukes == 0)

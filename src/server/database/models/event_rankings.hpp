@@ -64,7 +64,8 @@ namespace database::event_rankings
 		defender_neutralized_intruder_total = 36,
 		successful_defenses_total = 37,
 		times_neutralized_by_intruder_total = 38,
-		event_total_end = 38,
+		nuclear_destruct_total = 39,
+		event_total_end = 39,
 		event_total_count = event_total_end - event_total_start + 1,
 
 		event_count = fob_event_count + league_event_count + event_total_count,
@@ -83,6 +84,8 @@ namespace database::event_rankings
 		event_type_sneak,		// all time
 		event_type_sneak_event // within period
 	};
+
+	bool is_periodic_event(const std::uint32_t event_id);
 
 	std::optional<event_ranking_lookup_type> get_lookup_type_from_name(const std::string& name);
 	std::optional<std::uint8_t> get_event_type_from_id(const std::uint8_t id, const std::string& type);
