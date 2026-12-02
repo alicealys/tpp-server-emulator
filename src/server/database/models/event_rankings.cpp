@@ -110,6 +110,7 @@ namespace database::event_rankings
 		case league_emplacements:
 		case league_wins:
 		case league_pf_points_exchange:
+		case league_dispatch_mission_wins:
 			return true;
 		}
 
