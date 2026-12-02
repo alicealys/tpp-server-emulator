@@ -112,6 +112,14 @@ namespace player_names
 			});
 
 			const auto account_id_list = database::players::get_account_id_list(account_id_limit, runner.offset);
+			if (static_cast<std::uint32_t>(account_id_list.size()) < account_id_limit)
+			{
+				runner.offset = 0;
+			}
+			else
+			{
+				runner.offset += account_id_limit;
+			}
 
 			std::vector<std::uint64_t> to_update_list;
 			const auto now = std::chrono::system_clock::now();
@@ -128,7 +136,7 @@ namespace player_names
 					to_update_list.emplace_back(entry);
 				}
 
-				if (to_update_list.size() > 100)
+				if (static_cast<std::uint32_t>(to_update_list.size()) > account_id_limit)
 				{
 					break;
 				}
@@ -151,6 +159,7 @@ namespace player_names
 
 			if (!data.has_value())
 			{
+				console::error("[player names] error: %i\n", runner.error_count);
 				runner.error_count++;
 				return;
 			}
@@ -159,17 +168,9 @@ namespace player_names
 			auto json_data = nlohmann::json::parse(data.value(), nullptr, false);
 			if (!response.parse(json_data))
 			{
+				console::error("[player names] parse error: %i\n", runner.error_count);
 				runner.error_count++;
 				return;
-			}
-
-			if (account_id_list.empty())
-			{
-				runner.offset = 0;
-			}
-			else
-			{
-				runner.offset += account_id_limit;
 			}
 
 			runner.error_count = 0;
