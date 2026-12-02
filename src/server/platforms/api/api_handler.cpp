@@ -5,6 +5,7 @@
 #include "endpoints/status.hpp"
 #include "endpoints/delete_account.hpp"
 #include "endpoints/get_ranking.hpp"
+#include "endpoints/get_nuclear_list.hpp"
 #include "utils/config.hpp"
 
 #include "api_handler.hpp"
@@ -31,5 +32,6 @@ namespace emulator
 		this->register_handler<status>("status");
 		this->register_handler<delete_account>("delete_account");
 		this->register_handler<get_ranking>("get_ranking");
+		this->register_handler<get_nuclear_list>("get_nuclear_list");
 	}
 }

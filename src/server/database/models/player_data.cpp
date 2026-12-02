@@ -622,7 +622,7 @@ namespace database::player_data
 		}
 		
 		template <database_type_t Type>
-		std::vector<std::pair<players::player, std::uint32_t>> find_all_with_nukes()
+		std::vector<std::pair<players::player, std::uint32_t>> find_all_with_nukes(const std::uint32_t limit, const std::uint32_t offset)
 		{
 			std::vector<std::pair<players::player, std::uint32_t>> list;
 
@@ -631,7 +631,9 @@ namespace database::player_data
 				auto results = db.exec<Type>(
 					sqlpp::select(sqlpp::all_of(players::player::table), player_data::table.nuke_count)
 						.from(player_data::table.join(players::player::table).on(players::player::table.id == player_data::table.player_id))
-							.where(player_data::table.nuke_count > 0).order_by(player_data::table.nuke_count.desc())
+							.where(player_data::table.nuke_count > 0)
+								.limit(limit).offset(offset)
+									.order_by(player_data::table.nuke_count.desc())
 					);
 
 				for (auto& row : results)
@@ -1077,9 +1079,9 @@ namespace database::player_data
 		RUN_IMPL(impl::find_with_nukes, player_id, limit);
 	}
 
-	std::vector<std::pair<players::player, std::uint32_t>> find_all_with_nukes()
+	std::vector<std::pair<players::player, std::uint32_t>> find_all_with_nukes(const std::uint32_t limit, const std::uint32_t offset)
 	{
-		RUN_IMPL(impl::find_all_with_nukes);
+		RUN_IMPL(impl::find_all_with_nukes, limit, offset);
 	}
 
 	void sync_client_resource_version(const std::uint64_t player_id)
